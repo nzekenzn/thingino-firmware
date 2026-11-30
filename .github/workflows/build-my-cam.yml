@@ -1,0 +1,27 @@
+name: Build Wyze Cam2 Custom (8MB RTL8188EU)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/themactep/thingino-builder-image:latest
+      options: --privileged
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Build firmware
+        run: |
+          CAMERA=wyze_cam2_t20x_jxf22_rtl8189ftv make
+
+      - name: Upload firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: thingino-jco-pm203-8mb
+          path: output/images/thingino-*.bin
