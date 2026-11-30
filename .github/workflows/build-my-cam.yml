@@ -17,7 +17,6 @@ jobs:
         run: find . -name "wireguard-linux-compat.hash" -delete
 
       - name: Fix rtl8188eu inline functions
-      - name: Fix rtl8188eu inline functions
         run: |
           MK_FILE=$(find . -name "wifi-rtl8188eu.mk")
           printf 'define WIFI_RTL8188EU_FIX_INLINE\n\tfind $(@D) -type f -name "*.h" -exec sed -i -E "s/^[[:space:]]*__inline[[:space:]]+/static __inline /g; s/static __inline static/static __inline/g" {} +\nendef\nWIFI_RTL8188EU_POST_RSYNC_HOOKS += WIFI_RTL8188EU_FIX_INLINE\n' > /tmp/hook.mk
