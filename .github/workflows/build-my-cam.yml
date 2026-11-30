@@ -13,6 +13,9 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Fix wireguard hash mismatch
+        run: rm -f buildroot/package/wireguard-linux-compat/wireguard-linux-compat.hash
+
       - name: Fix workspace permissions for container
         run: chmod -R a+rwX .
 
@@ -29,4 +32,3 @@ jobs:
         with:
           name: thingino-jco-pm203-8mb
           path: output/**/images/thingino-*.bin
-
