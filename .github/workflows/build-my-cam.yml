@@ -16,6 +16,9 @@ jobs:
       - name: Fix wireguard hash mismatch
         run: find . -name "wireguard-linux-compat.hash" -delete
 
+      - name: Fix rtl8188eu -fcommon flag
+        run: find . -path "*/wifi-rtl8188eu/*.mk" -exec sed -i 's/-Wno-attribute-alias/-Wno-attribute-alias -fcommon/g' {} +
+
       - name: Fix workspace permissions for container
         run: chmod -R a+rwX .
 
