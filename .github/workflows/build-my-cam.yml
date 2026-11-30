@@ -18,8 +18,9 @@ jobs:
 
       - name: Fix rtl8188eu -fcommon flag
         run: |
-          grep -rn "\-Wno-attribute-alias" . || true
-          find . -type f \( -name "*.mk" -o -name "Makefile" \) -exec sed -i 's/-Wno-attribute-alias/-Wno-attribute-alias -fcommon/g' {} +
+          MK_FILE=$(find . -name "wifi-rtl8188eu.mk")
+          sed -i '/\$(eval \$(kernel-module))/i define WIFI_RTL8188EU_ADD_FCOMMON\n\tsed -i "1i ccflags-y += -fcommon\\\\nEXTRA_CFLAGS += -fcommon" \$(@D)/Makefile\nendef\nWIFI_RTL8188EU_POST_RSYNC_HOOKS += WIFI_RTL8188EU_ADD_FCOMMON\n' "$MK_FILE"
+          cat "$MK_FILE"
 
       - name: Fix workspace permissions for container
         run: chmod -R a+rwX .
