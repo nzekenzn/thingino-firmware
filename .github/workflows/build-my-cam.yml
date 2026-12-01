@@ -16,7 +16,16 @@ jobs:
       - name: Fix wireguard hash mismatch
         run: find . -name "wireguard-linux-compat.hash" -delete
 
-      - name: Fix rtl8188eu C89 inline standard
+      - name: Enable cfg80211 in kernel config
+        run: |
+          find . -path "*linux*" -name "*defconfig*" -o -path "*linux*" -name "*.fragment" | while read f; do
+            if grep -q "CONFIG_WIRELESS=y" "$f"; then
+              echo "CONFIG_CFG80211=y" >> "$f"
+              echo "CONFIG_MAC80211=y" >> "$f"
+            fi
+          done
+
+      - name: Fix rtl8188eu C89 inline standard and module name
         run: |
           MK_FILE=$(find . -name "wifi-rtl8188eu.mk")
           cat << 'EOF' > /tmp/patch.mk
@@ -24,6 +33,11 @@ jobs:
           	sed -i '1i ccflags-y += -std=gnu89' $(@D)/Makefile
           endef
           WIFI_RTL8188EU_POST_RSYNC_HOOKS += WIFI_RTL8188EU_C89_FIX
+
+          define WIFI_RTL8188EU_LINK_KO
+          	ln -sf wlan.ko $(TARGET_DIR)/lib/modules/$(LINUX_VERSION_PROBED)/extra/8188eu.ko
+          endef
+          WIFI_RTL8188EU_POST_INSTALL_TARGET_HOOKS += WIFI_RTL8188EU_LINK_KO
           EOF
           awk '/\$\(eval \$\(kernel-module\)\)/ { system("cat /tmp/patch.mk") } { print }' "$MK_FILE" > "${MK_FILE}.tmp"
           mv "${MK_FILE}.tmp" "$MK_FILE"
