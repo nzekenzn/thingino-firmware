@@ -16,14 +16,17 @@ jobs:
       - name: Fix wireguard hash mismatch
         run: find . -name "wireguard-linux-compat.hash" -delete
 
-      - name: Enable cfg80211 in kernel config
+      - name: Force CONFIG_CFG80211 in kernel build
         run: |
-          find . -path "*linux*" -name "*defconfig*" -o -path "*linux*" -name "*.fragment" | while read f; do
-            if grep -q "CONFIG_WIRELESS=y" "$f"; then
-              echo "CONFIG_CFG80211=y" >> "$f"
-              echo "CONFIG_MAC80211=y" >> "$f"
-            fi
+          find . -type f \( -name "*.config" -o -name "*.fragment" -o -name "linux*.defconfig" \) -exec grep -l "CONFIG_NET=" {} + | while read f; do
+            echo "Adding CFG80211 to $f"
+            printf "\nCONFIG_WIRELESS=y\nCONFIG_CFG80211=y\nCONFIG_CFG80211_WEXT=y\nCONFIG_MAC80211=y\n" >> "$f"
           done
+          LINUX_MK=$(find . -path "*linux*" -name "*.mk" | grep -E "linux/linux\.mk|thingino-linux\.mk" | head -n 1)
+          if [ -n "$LINUX_MK" ]; then
+            echo "Patching $LINUX_MK"
+            sed -i '/\$(eval \$(kernel-package))/i define LINUX_FORCE_CFG80211\n\t\$(call KCONFIG_ENABLE_OPT,CONFIG_WIRELESS)\n\t\$(call KCONFIG_ENABLE_OPT,CONFIG_CFG80211)\n\t\$(call KCONFIG_ENABLE_OPT,CONFIG_CFG80211_WEXT)\n\t\$(call KCONFIG_ENABLE_OPT,CONFIG_MAC80211)\nendef\nLINUX_POST_CONFIGURE_HOOKS += LINUX_FORCE_CFG80211\n' "$LINUX_MK"
+          fi
 
       - name: Fix rtl8188eu C89 inline standard and module name
         run: |
@@ -57,6 +60,10 @@ jobs:
             -w /workspace \
             ghcr.io/themactep/thingino-builder-image:latest \
             bash -c "CAMERA=wyze_cam2_t20x_jxf22_rtl8189ftv make"
+
+      - name: Verify CFG80211 is built into kernel
+        run: |
+          grep -E "CONFIG_CFG80211=(y|m)" output/master/*/build/linux-*/.config
 
       - name: Fix output permissions
         run: sudo chmod -R a+rX output
