@@ -42,7 +42,10 @@ jobs:
           EOF
           awk '/\$\(eval \$\(kernel-module\)\)/ { system("cat /tmp/patch.mk") } { print }' "$MK_FILE" > "${MK_FILE}.tmp"
           mv "${MK_FILE}.tmp" "$MK_FILE"
-          cat "$MK_FILE"
+
+      - name: Bake native MAC address into U-Boot env
+        run: |
+          find . -name "uboot-device-env.sh" -exec sed -i '/^exit 0/i echo "ethaddr=00:11:22:33:44:72"\necho "wlanaddr=00:11:22:33:44:72"' {} +
 
       - name: Fix workspace permissions for container
         run: chmod -R a+rwX .
@@ -61,5 +64,5 @@ jobs:
       - name: Upload firmware artifact
         uses: actions/upload-artifact@v4
         with:
-          name: thingino-jco-pm203-8mb
+          name: thingino-jco-pm203-8mb-final
           path: output/master/*/images/thingino-*.bin
