@@ -28,6 +28,7 @@ jobs:
       - name: Fix rtl8188eu C89 inline standard and module name
         run: |
           MK_FILE=$(find . -name "wifi-rtl8188eu.mk")
+          sed -i 's/RTL8188EU_MODULE_NAME = 8188eu/RTL8188EU_MODULE_NAME = wlan/g' "$MK_FILE"
           cat << 'EOF' > /tmp/patch.mk
           define WIFI_RTL8188EU_C89_FIX
           	sed -i '1i ccflags-y += -std=gnu89' $(@D)/Makefile
@@ -35,7 +36,7 @@ jobs:
           WIFI_RTL8188EU_POST_RSYNC_HOOKS += WIFI_RTL8188EU_C89_FIX
 
           define WIFI_RTL8188EU_LINK_KO
-          	ln -sf wlan.ko $(TARGET_DIR)/lib/modules/$(LINUX_VERSION_PROBED)/extra/8188eu.ko
+          	find $(TARGET_DIR)/lib/modules -name "wlan.ko" -execdir ln -sf wlan.ko 8188eu.ko \;
           endef
           WIFI_RTL8188EU_POST_INSTALL_TARGET_HOOKS += WIFI_RTL8188EU_LINK_KO
           EOF
